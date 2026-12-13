@@ -170,15 +170,15 @@ export class SceneManager {
       bloomBoost += moonLum * 0.56;
       colorShift = isLuminanceWaves ? 0.3 : 0.56;
       globalAlpha = isDecay ? Math.max(0.65, 1.0 - moonDetachFraction * 0.26) : 0.96 + moonLum * 0.18;
-      textAnchorY = -0.22;
+      textAnchorY = -0.34;
 
       this.waveCooldown -= ctx.dt;
       if ((isLuminanceWaves && this.waveCooldown <= 0) || (ctx.audio.isBeat && !isDecay && this.waveCooldown <= 0)) {
         this.waveCooldown = isLuminanceWaves ? 1.1 : 1.8;
         this.spawnWave({
-          x: -0.16,
-          y: 0.35,
-          radius: 0.16,
+          x: 0.06,
+          y: 0.34,
+          radius: 0.18,
           maxRadius: isLuminanceWaves ? 1.3 : 0.78,
           alpha: isLuminanceWaves ? 0.34 + ctx.audio.amplitude * 0.18 : 0.2,
           color: isLuminanceWaves ? PALETTE_RGB.pinkPastel : PALETTE_RGB.blueElectric,

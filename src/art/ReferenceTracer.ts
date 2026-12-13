@@ -1,13 +1,13 @@
 import { PALETTE_RGB, type NumericTarget, type RgbColor } from '../types';
 import handsUrl from './HandsNearyTouching.jpg';
-import moonRiverUrl from './MoonOverRiver.jpg';
+import moonUrl from './moon.jpg';
 import roseUrl from './rose.webp';
 
 const DIGIT_RAMP = [1, 7, 4, 2, 3, 5, 6, 9, 0, 8] as const;
 
 /**
  * High-definition pixel-to-numeric-code tracer for:
- * - MoonOverRiver.jpg (paired with high-detail procedural FBM lunar maria & crater rays)
+ * - moon.jpg (crisp Full Moon with real craters/maria & dramatic backlit clouds)
  * - rose.webp (traced into lower Pink Rose + upper Blue Mirror Reflection Rose across the lake)
  * - HandsNearyTouching.jpg (traced into reaching Pink & Blue hands almost colliding)
  */
@@ -200,15 +200,91 @@ export class ReferenceTracer {
   }
 
   private async loadMoonOverRiver(): Promise<void> {
-    const img = await this.loadImage(moonRiverUrl);
-    const w = 220;
-    const h = 146;
-    const { lum, edge, contrast } = this.sampleImageRgba(img, w, h);
+    const img = await this.loadImage(moonUrl);
+    const natW = img.naturalWidth || 843;
+    const natH = img.naturalHeight || 1500;
+
+    // Crop the dramatic 1:1 composition containing the Full Moon + silver-lined storm clouds
+    const cropY0 = natH * 0.14;
+    const cropH = natH * 0.58;
+    const w = 186;
+    const h = 186;
+
+    this.offscreen.width = w;
+    this.offscreen.height = h;
+    this.ctx.clearRect(0, 0, w, h);
+    this.ctx.drawImage(img, 0, cropY0, natW, cropH, 0, 0, w, h);
+
+    const data = this.ctx.getImageData(0, 0, w, h).data;
+    const count = w * h;
+    const rArr = new Float32Array(count);
+    const gArr = new Float32Array(count);
+    const bArr = new Float32Array(count);
+    const lum = new Float32Array(count);
+    const edge = new Float32Array(count);
+    const contrast = new Float32Array(count);
+
+    for (let i = 0; i < count; i++) {
+      const idx = i * 4;
+      const r = data[idx] / 255;
+      const g = data[idx + 1] / 255;
+      const b = data[idx + 2] / 255;
+      rArr[i] = r;
+      gArr[i] = g;
+      bArr[i] = b;
+      lum[i] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const xm = Math.max(0, x - 1);
+        const xp = Math.min(w - 1, x + 1);
+        const ym = Math.max(0, y - 1);
+        const yp = Math.min(h - 1, y + 1);
+
+        const tl = lum[ym * w + xm];
+        const tc = lum[ym * w + x];
+        const tr = lum[ym * w + xp];
+        const ml = lum[y * w + xm];
+        const mc = lum[y * w + x];
+        const mr = lum[y * w + xp];
+        const bl = lum[yp * w + xm];
+        const bc = lum[yp * w + x];
+        const br = lum[yp * w + xp];
+
+        const gx = -tl - 2 * ml - bl + tr + 2 * mr + br;
+        const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+        edge[y * w + x] = Math.min(1, Math.sqrt(gx * gx + gy * gy) * 1.25);
+
+        const mean = (tl + tc + tr + ml + mc + mr + bl + bc + br) / 9;
+        contrast[y * w + x] = Math.min(1, Math.abs(mc - mean) * 3.8);
+      }
+    }
+
+    // Locate the exact bright Moon center in the cropped canvas
+    let sumX = 0;
+    let sumY = 0;
+    let hits = 0;
+    for (let y = Math.floor(h * 0.15); y < Math.floor(h * 0.48); y++) {
+      for (let x = Math.floor(w * 0.35); x < Math.floor(w * 0.72); x++) {
+        const i = y * w + x;
+        if (lum[i] > 0.62) {
+          sumX += x / (w - 1);
+          sumY += y / (h - 1);
+          hits++;
+        }
+      }
+    }
+    const moonFx = hits > 10 ? sumX / hits : 0.54;
+    const moonFy = hits > 10 ? sumY / hits : 0.325;
+    const moonR = 0.142;
+
+    // Clouds span full-bleed viewport seamlessly; Moon uses aspect-true circular radii
+    const cloudSpanX = 2.0;
+    const moonSpanX = 1.18;
+    const spanY = 1.92;
 
     const targets: NumericTarget[] = [];
-    const moonCenterX = -0.15;
-    const moonCenterY = 0.34;
-    const moonRadius = 0.235;
 
     for (let y = 0; y < h; y++) {
       const yFrac = y / (h - 1);
@@ -219,54 +295,57 @@ export class ReferenceTracer {
         const e = edge[i];
         const c = contrast[i];
 
-        const nx = (xFrac - 0.5) * 2.02;
-        const ny = -(yFrac - 0.5) * 1.96;
+        const distMoon = Math.hypot(xFrac - moonFx, yFrac - moonFy);
+        const isMoon = distMoon < moonR;
 
-        const distMoon = Math.hypot(nx - moonCenterX, ny - moonCenterY);
-        if (distMoon < moonRadius * 1.06) continue;
+        // Exclude immediate glow ring around Moon so coordinate spans stay seamless
+        if (!isMoon && distMoon < moonR * 1.28) continue;
 
-        const isWaterZone = yFrac > 0.53;
-        const isTreeLine = yFrac > 0.34 && yFrac < 0.56;
-        const signal = Math.min(1, l * 0.78 + e * 0.52 + c * 0.28);
+        // Keep dark sky clean around upper Moon dome, keep clouds & silver-lit cloud rims
+        const skyCutoff = yFrac < 0.38 ? 0.23 : 0.155;
+        const signal = Math.min(1, l * 0.85 + e * 0.65 + c * 0.4);
+        if (!isMoon && l < skyCutoff && e < 0.17) continue;
 
-        if (!isWaterZone && signal < 0.05 && e < 0.08 && (x + y) % 3 !== 0) {
-          continue;
-        }
+        const nx = isMoon ? (xFrac - 0.5) * moonSpanX : (xFrac - 0.5) * cloudSpanX;
+        const ny = -(yFrac - 0.5) * spanY;
 
         let col: RgbColor;
         let role: NumericTarget['role'] = 'ambient';
-        let alpha = Math.min(1, 0.2 + signal * 0.8);
-        let scale = 0.42 + signal * 0.32;
+        let alpha: number;
+        let scale: number;
+        let digit: number;
 
-        if (isWaterZone) {
-          const moonbeam = Math.exp(-Math.pow((nx - moonCenterX) * 4.4, 2));
-          const blueBase = this.lerpColor(
-            PALETTE_RGB.blueDark,
-            PALETTE_RGB.blueBright,
-            Math.min(1, signal * 1.45)
-          );
-          col = this.lerpColor(
-            blueBase,
-            PALETTE_RGB.pinkPastel,
-            Math.min(1, moonbeam * (0.5 + l * 0.9))
-          );
-          role = 'lake';
-          alpha = Math.min(0.96, 0.24 + signal * 0.76 + moonbeam * 0.26);
-          scale = 0.44 + signal * 0.32;
-        } else if (isTreeLine && l < 0.16) {
-          col = e > 0.14 ? PALETTE_RGB.blueElectric : PALETTE_RGB.blueDark;
-          alpha = 0.22 + e * 0.65;
-          scale = 0.44 + e * 0.24;
-        } else {
-          const haloPink = Math.exp(-Math.max(0, distMoon - moonRadius) * 5.2);
-          col = this.lerpColor(PALETTE_RGB.blueDark, PALETTE_RGB.pinkIntense, haloPink * 0.88);
-          if (e > 0.18) {
-            col = this.lerpColor(col, PALETTE_RGB.blueBright, 0.3);
+        if (isMoon) {
+          const rim = distMoon > moonR * 0.88 ? 0.25 : 0;
+          const boosted = Math.max(0.18, Math.min(1, (l - 0.3) * 1.55 + c * 0.4 + rim));
+          if (boosted < 0.44) {
+            col = this.lerpColor([118 / 255, 24 / 255, 76 / 255], PALETTE_RGB.pinkIntense, boosted / 0.44);
+          } else {
+            col = this.lerpColor(PALETTE_RGB.pinkPastel, PALETTE_RGB.emberHot, (boosted - 0.44) / 0.56);
           }
-          alpha = Math.min(0.78, 0.14 + signal * 0.52 + haloPink * 0.26);
+          role = 'moon';
+          alpha = Math.min(1, 0.48 + boosted * 0.6);
+          scale = distMoon > moonR * 0.88 ? 0.58 : 0.44 + boosted * 0.22;
+          digit = DIGIT_RAMP[Math.min(9, Math.floor(boosted * 10))];
+        } else {
+          const blueBias = bArr[i] - rArr[i];
+          const isBlueMist = (blueBias > 0.02 && l > 0.16) || (yFrac > 0.39 && yFrac < 0.57 && Math.abs(xFrac - moonFx) < 0.25 && l > 0.15);
+          const isSilverRim = e > 0.2 || l > 0.44;
+
+          if (isBlueMist && !isSilverRim) {
+            col = this.lerpColor(PALETTE_RGB.blueDark, PALETTE_RGB.blueBright, Math.min(1, signal * 1.35));
+          } else if (isSilverRim) {
+            const warmCol = this.lerpColor(PALETTE_RGB.pinkIntense, PALETTE_RGB.pinkPastel, Math.min(1, l * 1.35));
+            col = isBlueMist ? this.lerpColor(PALETTE_RGB.blueBright, warmCol, 0.45) : warmCol;
+          } else {
+            col = this.lerpColor(PALETTE_RGB.blueDark, PALETTE_RGB.pinkIntense, Math.max(0, (rArr[i] - bArr[i]) * 2.5));
+          }
+
+          alpha = Math.min(0.95, 0.22 + signal * 0.78);
+          scale = isSilverRim ? 0.54 : 0.42 + signal * 0.2;
+          digit = DIGIT_RAMP[Math.min(9, Math.floor(signal * 10))];
         }
 
-        const digit = DIGIT_RAMP[Math.min(9, Math.floor(signal * 10))];
         targets.push({
           nx,
           ny,
@@ -282,113 +361,55 @@ export class ReferenceTracer {
       }
     }
 
-    // Sculpt an unmistakable, high-contrast 3D Full Moon with organic FBM Lunar Maria & Crater Rays (5,200 digits)
-    const moonDigits = 5200;
-    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
-    const mariaClusters = [
-      { x: -0.32, y: 0.28, rx: 0.34, ry: 0.26, depth: 0.45 },
-      { x: 0.24, y: 0.26, rx: 0.26, ry: 0.28, depth: 0.42 },
-      { x: 0.4, y: -0.04, rx: 0.24, ry: 0.24, depth: 0.44 },
-      { x: -0.44, y: -0.14, rx: 0.3, ry: 0.34, depth: 0.4 },
-      { x: 0.06, y: -0.36, rx: 0.22, ry: 0.2, depth: 0.35 },
-      { x: -0.05, y: 0.04, rx: 0.18, ry: 0.16, depth: 0.3 },
-    ];
-    const craters = [
-      { x: -0.14, y: -0.56, r: 0.12 },
-      { x: -0.36, y: 0.06, r: 0.11 },
-      { x: 0.46, y: 0.34, r: 0.09 },
-      { x: 0.14, y: 0.54, r: 0.085 },
-      { x: 0.18, y: -0.18, r: 0.075 },
-    ];
+    // Extra crisp high-density lunar sampling directly from moon.jpg for razor-sharp craters & seas
+    const moonPatch = 88;
+    const srcMoonX0 = (moonFx - moonR) * natW;
+    const srcMoonY0 = cropY0 + (moonFy - moonR) * cropH;
+    const srcMoonW = moonR * 2 * natW;
+    const srcMoonH = moonR * 2 * cropH;
 
-    for (let i = 0; i < moonDigits; i++) {
-      const t = (i + 0.5) / moonDigits;
-      const rad = Math.sqrt(t);
-      const theta = i * goldenAngle;
+    this.offscreen.width = moonPatch;
+    this.offscreen.height = moonPatch;
+    this.ctx.clearRect(0, 0, moonPatch, moonPatch);
+    this.ctx.drawImage(img, srcMoonX0, srcMoonY0, srcMoonW, srcMoonH, 0, 0, moonPatch, moonPatch);
+    const mData = this.ctx.getImageData(0, 0, moonPatch, moonPatch).data;
 
-      const sx = Math.cos(theta) * rad;
-      const sy = Math.sin(theta) * rad;
-      const sz = Math.sqrt(Math.max(0, 1 - sx * sx - sy * sy));
+    const moonStageX = (moonFx - 0.5) * moonSpanX;
+    const moonStageY = -(moonFy - 0.5) * spanY;
+    const moonStageRX = moonR * moonSpanX;
+    const moonStageRY = moonR * spanY;
 
-      // Spherical lunar illumination + razor-sharp luminous limb ring
-      const sphereLight = 0.56 + 0.44 * Math.max(0, sx * 0.34 + sy * 0.3 + sz * 0.89);
-      const isOuterRim = rad > 0.945;
+    for (let my = 0; my < moonPatch; my++) {
+      for (let mx = 0; mx < moonPatch; mx++) {
+        const ux = (mx / (moonPatch - 1)) * 2 - 1;
+        const uy = (my / (moonPatch - 1)) * 2 - 1;
+        const rad = Math.hypot(ux, uy);
+        if (rad > 0.98) continue;
 
-      // Multi-octave organic FBM distortion for natural irregular lunar sea edges
-      const fbm =
-        0.09 * Math.sin(sx * 7.3 + sy * 5.1) +
-        0.05 * Math.cos(sx * 13.7 - sy * 11.3) +
-        0.025 * Math.sin(sx * 24.1 + sy * 19.7);
+        const idx = (my * moonPatch + mx) * 4;
+        const ml = (0.2126 * mData[idx] + 0.7152 * mData[idx + 1] + 0.0722 * mData[idx + 2]) / 255;
+        if (ml < 0.25 && rad > 0.86) continue;
 
-      let darkMaria = 0;
-      for (const m of mariaClusters) {
-        const d = Math.hypot((sx - m.x) / m.rx, (sy - m.y) / m.ry) + fbm * 1.4;
-        if (d < 1.0) {
-          darkMaria = Math.max(darkMaria, Math.cos(d * Math.PI * 0.5) * m.depth);
-        }
+        const isRim = rad > 0.9;
+        const boosted = Math.max(0.18, Math.min(1, (ml - 0.28) * 1.52 + (isRim ? 0.25 : 0)));
+        const col =
+          boosted < 0.42
+            ? this.lerpColor([118 / 255, 24 / 255, 76 / 255], PALETTE_RGB.pinkIntense, boosted / 0.42)
+            : this.lerpColor(PALETTE_RGB.pinkPastel, PALETTE_RGB.emberHot, (boosted - 0.42) / 0.58);
+
+        targets.push({
+          nx: moonStageX + ux * moonStageRX,
+          ny: moonStageY - uy * moonStageRY,
+          digit: isRim ? [8, 9, 0][mx % 3] : DIGIT_RAMP[Math.min(9, Math.floor(boosted * 10))],
+          r: col[0],
+          g: col[1],
+          b: col[2],
+          luminance: isRim ? 1.0 : 0.45 + boosted * 0.55,
+          edgeWeight: isRim ? 1 : 0.4,
+          scale: isRim ? 0.58 : 0.45 + boosted * 0.2,
+          role: 'moon',
+        });
       }
-
-      let craterRim = 0;
-      let craterBowl = 0;
-      for (const cr of craters) {
-        const d = Math.hypot(sx - cr.x, sy - cr.y);
-        if (d < cr.r) {
-          const norm = d / cr.r;
-          if (norm > 0.68) craterRim = Math.max(craterRim, 0.36);
-          else craterBowl = Math.max(craterBowl, (1 - norm / 0.68) * 0.3);
-        }
-      }
-
-      const lum = Math.max(
-        0.22,
-        Math.min(1.0, sphereLight - darkMaria - craterBowl + craterRim + (isOuterRim ? 0.32 : 0))
-      );
-
-      let col: RgbColor;
-      if (darkMaria > 0.24 && !isOuterRim) {
-        // Deep contrasting lunar maria so the "Man in the Moon" / seas pattern stands out unmistakably!
-        col = this.lerpColor([118 / 255, 24 / 255, 76 / 255], PALETTE_RGB.pinkIntense, lum * 0.85);
-      } else {
-        col = this.lerpColor(PALETTE_RGB.pinkIntense, PALETTE_RGB.pinkPastel, Math.min(1, lum * 1.15));
-        if (lum > 0.72 || isOuterRim) {
-          col = this.lerpColor(col, PALETTE_RGB.emberHot, (lum - 0.62) * 1.55);
-        }
-      }
-
-      const digit = isOuterRim
-        ? [8, 9, 0][i % 3]
-        : DIGIT_RAMP[Math.min(9, Math.floor(lum * 10))];
-
-      targets.push({
-        nx: moonCenterX + sx * moonRadius,
-        ny: moonCenterY + sy * moonRadius,
-        digit,
-        r: col[0],
-        g: col[1],
-        b: col[2],
-        luminance: isOuterRim ? 1.0 : 0.38 + lum * 0.62,
-        edgeWeight: isOuterRim ? 1 : craterRim,
-        scale: isOuterRim ? 0.66 : 0.44 + lum * 0.24,
-        role: 'moon',
-      });
-    }
-
-    // Subtle atmospheric lunar ring halo
-    for (let k = 0; k < 220; k++) {
-      const a = (k / 220) * Math.PI * 2;
-      const rHalo = moonRadius * (1.06 + (k % 3) * 0.045);
-      targets.push({
-        nx: moonCenterX + Math.cos(a) * rHalo,
-        ny: moonCenterY + Math.sin(a) * rHalo,
-        digit: [1, 7, 4, 2][k % 4],
-        r: PALETTE_RGB.pinkPastel[0],
-        g: PALETTE_RGB.pinkPastel[1],
-        b: PALETTE_RGB.pinkPastel[2],
-        luminance: 0.34 - (k % 3) * 0.08,
-        edgeWeight: 0.3,
-        scale: 0.42,
-        role: 'moon',
-      });
     }
 
     this.moonRiverTargets = this.capTargets(targets, 21500);
