@@ -1,0 +1,205 @@
+{
+  "title": "Cigarettes Out the Window & If I Was The Moon Would You Still Look For The Stars",
+  "autoScaleToAudio": false,
+  "referenceDurationSeconds": 216.71,
+  "interventions": [
+    {
+      "id": "moon-stars-1",
+      "kind": "conversation",
+      "voice": "pink",
+      "speaker": "moon",
+      "text": "If I was the moon, would you still look for the stars?",
+      "startTime": 0.0,
+      "duration": 3.2,
+      "charsPerSecond": 42,
+      "cue": "moon_formation"
+    },
+    {
+      "id": "moon-stars-2",
+      "kind": "conversation",
+      "voice": "blue",
+      "speaker": "stars",
+      "text": "Only if you will promise me to shine forever.",
+      "startTime": 3.2,
+      "duration": 3.22,
+      "charsPerSecond": 42,
+      "cue": "moon_luminance_waves"
+    },
+    {
+      "id": "moon-stars-3",
+      "kind": "conversation",
+      "voice": "pink",
+      "speaker": "moon",
+      "text": "But what if I can't shine forever?",
+      "startTime": 6.42,
+      "duration": 3.3,
+      "charsPerSecond": 40,
+      "cue": "moon_decay_particles"
+    },
+    {
+      "id": "moon-stars-4",
+      "kind": "conversation",
+      "voice": "blue",
+      "speaker": "stars",
+      "text": "Does it matter? Our lives are temporary. So are those stars. They will burn out, and yet people like you still look for them in the night sky.",
+      "startTime": 9.72,
+      "duration": 11.8,
+      "charsPerSecond": 44,
+      "cue": "starfield_time_cycle"
+    },
+    {
+      "id": "lyric-1",
+      "kind": "lyric",
+      "voice": "pink",
+      "speaker": "verse",
+      "text": "My girl Liddy used to always smoke cigarettes when she couldn't sleep",
+      "startTime": 45.3,
+      "duration": 8.6,
+      "charsPerSecond": 38,
+      "cue": "lake_roses"
+    },
+    {
+      "id": "lyric-2",
+      "kind": "lyric",
+      "voice": "blue",
+      "speaker": "verse",
+      "text": "She'd disappear for an hour and a half, and when she'd come back she'd brush her teeth",
+      "startTime": 53.95,
+      "duration": 8.4,
+      "charsPerSecond": 38,
+      "cue": "lake_roses"
+    },
+    {
+      "id": "lyric-3",
+      "kind": "lyric",
+      "voice": "pink",
+      "speaker": "verse",
+      "text": "But I could still smell it on her raggedy tee, and I could taste it on her lips when we kissed",
+      "startTime": 62.38,
+      "duration": 8.6,
+      "charsPerSecond": 38,
+      "cue": "city_window"
+    },
+    {
+      "id": "lyric-4",
+      "kind": "lyric",
+      "voice": "blue",
+      "speaker": "verse",
+      "text": "Poor little Liddy used to always quit, but she never really quits, she'd just say she did",
+      "startTime": 71.18,
+      "duration": 8.8,
+      "charsPerSecond": 38,
+      "cue": "city_window"
+    },
+    {
+      "id": "lyric-5",
+      "kind": "lyric",
+      "voice": "pink",
+      "speaker": "chorus",
+      "text": "Poor little Liddy used to always smoke, when she'd come back she'd brush her teeth",
+      "startTime": 98.1,
+      "duration": 5.1,
+      "charsPerSecond": 40,
+      "cue": "moon_river_return"
+    },
+    {
+      "id": "lyric-6",
+      "kind": "lyric",
+      "voice": "blue",
+      "speaker": "refrain",
+      "text": "Ooh, ooh, ooh...",
+      "startTime": 103.32,
+      "duration": 10.0,
+      "charsPerSecond": 24,
+      "cue": "moon_river_return"
+    },
+    {
+      "id": "lyric-7",
+      "kind": "lyric",
+      "voice": "pink",
+      "speaker": "verse",
+      "text": "My girl who used to always smoke cigarettes when she couldn't sleep",
+      "startTime": 113.52,
+      "duration": 8.3,
+      "charsPerSecond": 38,
+      "cue": "starfield_time_cycle"
+    },
+    {
+      "id": "lyric-8",
+      "kind": "lyric",
+      "voice": "blue",
+      "speaker": "verse",
+      "text": "I wonder what she did when she got done—can't you just flick them out on the street?",
+      "startTime": 121.96,
+      "duration": 8.4,
+      "charsPerSecond": 38,
+      "cue": "starfield_time_cycle"
+    },
+    {
+      "id": "lyric-9",
+      "kind": "lyric",
+      "voice": "pink",
+      "speaker": "verse",
+      "text": "Poor little lady, she wishes it was dark, but it's never really dark in L.A.",
+      "startTime": 130.68,
+      "duration": 7.4,
+      "charsPerSecond": 38,
+      "cue": "starfield_time_cycle"
+    },
+    {
+      "id": "lyric-10",
+      "kind": "lyric",
+      "voice": "blue",
+      "speaker": "verse",
+      "text": "The light from the billboard always shines, but it changed twelve times since you went away",
+      "startTime": 138.36,
+      "duration": 9.2,
+      "charsPerSecond": 38,
+      "cue": "starfield_time_cycle"
+    },
+    {
+      "id": "lyric-11",
+      "kind": "lyric",
+      "voice": "pink",
+      "speaker": "outro",
+      "text": "Ooh, ooh, yeah...",
+      "startTime": 155.84,
+      "duration": 24.5,
+      "charsPerSecond": 24,
+      "cue": "hands_near_collision"
+    },
+    {
+      "id": "lyric-12",
+      "kind": "lyric",
+      "voice": "blue",
+      "speaker": "outro",
+      "text": "We'll find moonlit nights strangely empty, because when you call my name through them, there will be no answer",
+      "startTime": 181.08,
+      "duration": 9.0,
+      "charsPerSecond": 38,
+      "cue": "hands_near_collision"
+    },
+    {
+      "id": "lyric-13",
+      "kind": "lyric",
+      "voice": "pink",
+      "speaker": "outro",
+      "text": "We'll find moonlit nights strangely empty, when you call my name through them, there will be no answer",
+      "startTime": 190.32,
+      "duration": 8.7,
+      "charsPerSecond": 38,
+      "cue": "hands_near_collision"
+    },
+    {
+      "id": "lyric-14",
+      "kind": "lyric",
+      "voice": "blue",
+      "speaker": "outro",
+      "text": "We'll find moonlit nights strangely empty...",
+      "startTime": 199.06,
+      "duration": 14.0,
+      "charsPerSecond": 28,
+      "cue": "hands_near_collision"
+    }
+  ]
+}

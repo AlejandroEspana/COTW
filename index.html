@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cigarettes Out the Window — The Moon and the Stars</title>
+    <link rel="stylesheet" href="./src/styles/main.css" />
+  </head>
+  <body>
+    <main id="app" class="stage" data-effects="on">
+      <canvas id="gl-canvas" class="stage-canvas" aria-label="Generative numeric art animation"></canvas>
+      <div id="analog-overlay" class="analog-overlay" aria-hidden="true"></div>
+      <div id="audio-unlock-hint" class="audio-unlock-hint" data-visible="false" aria-hidden="true">
+        click anywhere to start audio
+      </div>
+    </main>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
